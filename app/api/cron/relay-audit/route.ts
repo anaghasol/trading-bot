@@ -38,7 +38,7 @@ const SF_CHANNEL_ID: string | number = (() => {
 })()
 
 /** Rolling window to reconcile. Wide enough to cover a long weekend outage. */
-const LOOKBACK_HOURS = 72
+const LOOKBACK_HOURS = 168   // 7 days: a 13-17 Nov outage ran past the old 72h window and could not self-heal
 /** Cap per run so one bad day cannot blow the 300s budget or trip TG flood limits. */
 const MAX_HEAL_PER_RUN = 12
 

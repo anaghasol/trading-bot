@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 
 export const runtime = 'nodejs'
+// Next 14 prerenders a GET handler that never reads the request: the page then showed a frozen build-time snapshot
+// (22 Sep 2026, 'Connected') for 56 days while the relay was down. Always compute on request.
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const db = createServiceClient()
