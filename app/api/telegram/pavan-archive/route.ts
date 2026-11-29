@@ -17,7 +17,7 @@ export const maxDuration = 300
 import { NextResponse } from 'next/server'
 import { TelegramClient } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession } from '@/lib/telegram-client'
+import { getStoredSession, TG_SESSION_AUX } from '@/lib/telegram-client'
 import { createServiceClient } from '@/lib/supabase-server'
 import { parsePavan } from '@/lib/pavan-parse'
 
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
   const days = Math.min(365, Math.max(1, parseInt(searchParams.get('days') ?? '30')))
   const since = Math.floor(Date.now() / 1000) - days * 86_400
 
-  const sessionStr = await getStoredSession()
+  const sessionStr = await getStoredSession(TG_SESSION_AUX)
   if (!sessionStr) return NextResponse.json({ ok: false, reason: 'no session' })
 
   const { data: mapRow } = await db.from('tb_settings').select('value').eq('key', 'tg_mirror_topic_map').single()

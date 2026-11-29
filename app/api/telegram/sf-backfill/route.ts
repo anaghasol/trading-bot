@@ -14,7 +14,7 @@ export const maxDuration = 300
 import { NextResponse } from 'next/server'
 import { TelegramClient } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession } from '@/lib/telegram-client'
+import { getStoredSession, TG_SESSION_AUX } from '@/lib/telegram-client'
 import { parseSignalThread } from '@/lib/telegram-signal'
 import { sendToTopicIfNew } from '@/lib/telegram-topics'
 import * as Alpaca from '@/lib/alpaca'
@@ -68,7 +68,7 @@ export async function GET(req: Request) {
   const daysBack  = parseInt(url.searchParams.get('days_back') ?? '1', 10)
 
   const db        = createServiceClient()
-  const sessionStr = await getStoredSession()
+  const sessionStr = await getStoredSession(TG_SESSION_AUX)
   if (!sessionStr) return NextResponse.json({ error: 'No TG session' }, { status: 500 })
 
   const client = new TelegramClient(new StringSession(sessionStr), API_ID, API_HASH, { connectionRetries: 3, useWSS: true })

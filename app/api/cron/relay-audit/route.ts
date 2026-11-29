@@ -22,7 +22,7 @@ export const maxDuration = 300
 import { NextResponse } from 'next/server'
 import { TelegramClient, Api } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession } from '@/lib/telegram-client'
+import { getStoredSession, TG_SESSION_AUX } from '@/lib/telegram-client'
 import { createServiceClient } from '@/lib/supabase-server'
 
 const API_ID     = parseInt(process.env.TELEGRAM_API_ID ?? '0')
@@ -91,7 +91,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, reason: 'relay not configured' })
   }
 
-  const sessionStr = await getStoredSession()
+  const sessionStr = await getStoredSession(TG_SESSION_AUX)
   if (!sessionStr) {
     await alert('🔴 *Relay Audit* — no Telegram session. Visit /tg-connect.')
     return NextResponse.json({ ok: false, reason: 'no session' })

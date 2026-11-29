@@ -17,7 +17,7 @@ export const maxDuration = 300
 import { NextResponse } from 'next/server'
 import { TelegramClient } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession, saveSession } from '@/lib/telegram-client'
+import { getStoredSession, saveSession, TG_SESSION_SF } from '@/lib/telegram-client'
 import { mirrorIfNew, getOrCreateMirrorThread } from '@/lib/telegram-topics'
 import { createServiceClient } from '@/lib/supabase-server'
 
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, reason: 'TELEGRAM_SF_TRADES_CHANNEL_ID not set' })
   }
 
-  const sessionStr = await getStoredSession()
+  const sessionStr = await getStoredSession(TG_SESSION_SF)
   if (!sessionStr) {
     await db.from('tb_settings').upsert({ key: 'tg_sf_status', value: 'no_session' })
     return NextResponse.json({ error: 'Not authenticated. Visit /tg-connect first.' })
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: 'TG connect failed after 3 retries', detail: connectErr })
   }
 
-  try { await saveSession(client.session.save() as unknown as string) } catch { /* non-fatal */ }
+  try { await saveSession(client.session.save() as unknown as string, TG_SESSION_SF) } catch { /* non-fatal */ }
 
   await db.from('tb_settings').upsert({ key: 'tg_sf_last_poll', value: new Date().toISOString() })
   await db.from('tb_settings').upsert({ key: 'tg_sf_status', value: 'ok' })

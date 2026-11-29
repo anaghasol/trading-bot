@@ -19,7 +19,7 @@
 import { NextResponse } from 'next/server'
 import { TelegramClient } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession } from '@/lib/telegram-client'
+import { getStoredSession, TG_SESSION_AUX } from '@/lib/telegram-client'
 import { createServiceClient } from '@/lib/supabase-server'
 
 export const runtime    = 'nodejs'
@@ -90,7 +90,7 @@ export async function GET(req: Request) {
   }
 
   // ── 4. TG session check ─────────────────────────────────────────────────────
-  const sessionStr = await getStoredSession()
+  const sessionStr = await getStoredSession(TG_SESSION_AUX)
   report.session = { exists: !!sessionStr, length: sessionStr?.length ?? 0 }
   if (!sessionStr) {
     return NextResponse.json({ ...report, verdict: 'NO SESSION — visit /tg-connect' })
