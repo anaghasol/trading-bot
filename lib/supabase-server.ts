@@ -26,6 +26,12 @@ export function createServiceClient() {
   return createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
+    {
+      auth: { persistSession: false },
+      // 28 Nov 2026: Next's data cache was serving stale tb_settings reads (the status page showed a 27 Nov
+      // value for hours, and pollers could read an old Telegram session after a fresh login was saved).
+      // Server-side DB reads must always be live.
+      global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: 'no-store' }) },
+    }
   )
 }

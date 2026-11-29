@@ -5,6 +5,7 @@ export const runtime = 'nodejs'
 // Next 14 prerenders a GET handler that never reads the request: the page then showed a frozen build-time snapshot
 // (22 Sep 2026, 'Connected') for 56 days while the relay was down. Always compute on request.
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
 
 export async function GET() {
   const db = createServiceClient()
