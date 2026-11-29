@@ -55,6 +55,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Not authenticated. Visit /tg-connect first.' })
   }
 
+  // Single-run lock BEFORE connecting (28 Nov 2026): two overlapping runs on different Vercel
+  // instances present one auth key from two IPs -> 406 AUTH_KEY_DUPLICATED. Released at the end of a
+  // successful run; a failed run lets it expire (110 s), costing at most one skipped minute.
+  const RUN_LOCK = 'tg_sf_run_lock'
+  const runStart = Date.now()
+  const { data: runLockRow } = await db.from('tb_settings').select('value').eq('key', RUN_LOCK).single()
+  if (runLockRow?.value && runStart - Number(runLockRow.value) < 110_000) {
+    return NextResponse.json({ ok: true, skipped: 'poll-sf: previous run still active' })
+  }
+  await db.from('tb_settings').upsert({ key: RUN_LOCK, value: String(runStart) })
+
   let client: TelegramClient | null = null
   let connectErr: string | null = null
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -138,6 +149,7 @@ export async function GET(req: Request) {
         }
       }
     }
+    await db.from('tb_settings').upsert({ key: RUN_LOCK, value: '0' }).then(() => {}, () => {})
     return NextResponse.json({ ok: true, channel: 'SF Trades', new: 0, checked: messages.length, latest_in_channel: latestInChannel, watermark: lastId })
   }
 
@@ -241,5 +253,6 @@ export async function GET(req: Request) {
   }
 
   await client.destroy().catch(() => {})
+  await db.from('tb_settings').upsert({ key: RUN_LOCK, value: '0' }).then(() => {}, () => {})
   return NextResponse.json({ ok: true, channel: 'SF Trades', processed: newMsgs.length, results })
 }
