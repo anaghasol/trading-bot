@@ -22,11 +22,11 @@
     },
     {
       "path": "/api/telegram/poll",
-      "schedule": "* * * * *"
+      "schedule": "1-59/2 * * * *"
     },
     {
       "path": "/api/telegram/poll-sf",
-      "schedule": "* * * * *"
+      "schedule": "*/2 * * * *"
     },
     {
       "path": "/api/telegram/sai-mirror",

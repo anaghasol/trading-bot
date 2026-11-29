@@ -58,7 +58,7 @@ export async function GET(req: Request) {
   // Single-run lock BEFORE connecting (28 Nov 2026): two overlapping runs on different Vercel
   // instances present one auth key from two IPs -> 406 AUTH_KEY_DUPLICATED. Released at the end of a
   // successful run; a failed run lets it expire (110 s), costing at most one skipped minute.
-  const RUN_LOCK = 'tg_sf_run_lock'
+  const RUN_LOCK = 'tg_shared_run_lock'   // shared with /api/telegram/poll (same login, alternate minutes)
   const runStart = Date.now()
   const { data: runLockRow } = await db.from('tb_settings').select('value').eq('key', RUN_LOCK).single()
   if (runLockRow?.value && runStart - Number(runLockRow.value) < 110_000) {

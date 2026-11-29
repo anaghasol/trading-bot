@@ -16,7 +16,7 @@ export const maxDuration = 300
 import { NextResponse } from 'next/server'
 import { TelegramClient } from 'telegram'
 import { StringSession } from 'telegram/sessions'
-import { getStoredSession, saveSession } from '@/lib/telegram-client'
+import { getStoredSession, saveSession, TG_SESSION_SF } from '@/lib/telegram-client'
 import { parseSignal, isWorthClassifying, isOptionsSignal, isOCCSymbol } from '@/lib/telegram-signal'
 import { addIntention, parseZonePrices } from '@/lib/tg-intentions'
 import { resolveOptionToOCC } from '@/lib/options'
@@ -225,7 +225,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const sessionStr = await getStoredSession()
+  // 29 Nov 2026: the 3-channel poller shares the SF login with poll-sf. They run on alternate minutes and
+  // share one run lock, so the login is never used from two places at once (no AUTH_KEY_DUPLICATED).
+  const sessionStr = await getStoredSession(TG_SESSION_SF)
   if (!sessionStr) {
     await db.from('tb_settings').upsert({ key: 'tg_status', value: 'no_session' })
     return NextResponse.json({ error: 'Not authenticated. Visit /api/telegram/auth first.' })
@@ -234,7 +236,7 @@ export async function GET(req: Request) {
   // Single-run lock BEFORE connecting (28 Nov 2026): two overlapping runs on different Vercel
   // instances present one auth key from two IPs -> 406 AUTH_KEY_DUPLICATED. Released at the end of a
   // successful run; a failed run lets it expire (110 s), costing at most one skipped minute.
-  const RUN_LOCK = 'tg_main_run_lock'
+  const RUN_LOCK = 'tg_shared_run_lock'
   const runStart = Date.now()
   const { data: runLockRow } = await db.from('tb_settings').select('value').eq('key', RUN_LOCK).single()
   if (runLockRow?.value && runStart - Number(runLockRow.value) < 110_000) {
@@ -279,7 +281,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    await saveSession(client.session.save() as unknown as string)
+    await saveSession(client.session.save() as unknown as string, TG_SESSION_SF)
   } catch { /* non-fatal */ }
 
   await db.from('tb_settings').upsert({ key: 'tg_last_poll', value: new Date().toISOString() })
@@ -291,6 +293,7 @@ export async function GET(req: Request) {
   const { data: lockCheck } = await db.from('tb_settings').select('value').eq('key', 'tg_poll_lock').single()
   if (lockCheck?.value !== lockKey) {
     await client.destroy().catch(() => {})
+    await db.from('tb_settings').upsert({ key: RUN_LOCK, value: '0' }).then(() => {}, () => {})
     return NextResponse.json({ ok: true, skipped: 'concurrent poll detected' })
   }
 
@@ -888,5 +891,6 @@ export async function GET(req: Request) {
   }
 
   await client.destroy().catch(() => {})
+  await db.from('tb_settings').upsert({ key: RUN_LOCK, value: '0' }).then(() => {}, () => {})
   return NextResponse.json({ ok: true, channels: allResults })
 }

@@ -13,8 +13,8 @@ const API_HASH = process.env.TELEGRAM_API_HASH ?? ''
 // One Telegram login per concurrent reader (28 Nov 2026): Telegram answers 406 AUTH_KEY_DUPLICATED and kills
 // a login used from two places at once, and the 3-channel and SF pollers both run every minute on different
 // Vercel servers. Each reader passes its own key; never share one key between jobs that can overlap.
-export const TG_SESSION_MAIN = 'telegram_session'      // /api/telegram/poll (3-channel)
-export const TG_SESSION_SF = 'telegram_session_sf'     // /api/telegram/poll-sf (SF Trades)
+export const TG_SESSION_MAIN = 'telegram_session'      // legacy key (auth route); no cron uses it since 29 Nov 2026
+export const TG_SESSION_SF = 'telegram_session_sf'     // /api/telegram/poll-sf AND /api/telegram/poll: alternate minutes + shared run lock
 export const TG_SESSION_AUX = 'telegram_session_aux'   // relay-audit, pavan-archive, sf-backfill, sf-status (never overlap each other)
 
 async function getStoredSession(key: string = TG_SESSION_MAIN): Promise<string> {
