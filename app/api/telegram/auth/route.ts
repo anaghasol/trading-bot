@@ -45,7 +45,7 @@ export async function GET(req: Request) {
       // Save partial session + hash so step 2 can reuse them
       await dbSet('tg_phone_hash', result.phoneCodeHash)
       await dbSet('tg_partial_session', client.session.save() as unknown as string)
-      await client.disconnect()
+      await client.destroy()
 
       return NextResponse.json({
         ok: true,
@@ -74,7 +74,7 @@ export async function GET(req: Request) {
     // Clean up temp keys
     const db = createServiceClient()
     await db.from('tb_settings').delete().in('key', ['tg_phone_hash', 'tg_partial_session'])
-    await client.disconnect()
+    await client.destroy()
 
     return NextResponse.json({ ok: true, msg: 'Logged in! Polling will now read SF Essential Trades automatically.' })
   } catch (e: unknown) {

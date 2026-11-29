@@ -146,7 +146,7 @@ export async function GET(req: Request) {
     report.relay_group = 'NOT CONFIGURED — BOT_TOKEN or RELAY_CHAT_ID missing'
   }
 
-  await client.disconnect().catch(() => {})
+  await client.destroy().catch(() => {})
 
   // ── 7. Overall verdict ──────────────────────────────────────────────────────
   const sfOk     = typeof report.sf_channel === 'object' && (report.sf_channel as Record<string,unknown>).status === 'OK — can read messages'

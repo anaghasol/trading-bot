@@ -103,7 +103,7 @@ export async function GET(req: Request) {
       }
     }
   } finally {
-    await client.disconnect().catch(() => {})
+    await client.destroy().catch(() => {})
   }
 
   const rows = Array.from(seen.values())

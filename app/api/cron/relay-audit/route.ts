@@ -206,7 +206,7 @@ export async function GET(req: Request) {
       report.push({ src: srcTopic, relay: relayThread, missing: missing.length, healed, failed })
     }
   } finally {
-    await client.disconnect().catch(() => {})
+    await client.destroy().catch(() => {})
   }
 
   const status = totalFailed > 0 ? `healed ${totalHealed}, FAILED ${totalFailed}`

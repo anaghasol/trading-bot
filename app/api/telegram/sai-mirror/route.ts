@@ -335,6 +335,6 @@ export async function GET(req: Request) {
     await kvMset(db, finalWrites)
     return NextResponse.json({ ok: failed.length === 0, channels: perChannel, failed })
   } finally {
-    await client.disconnect().catch(() => {}) // short-lived connection per run
+    await client.destroy().catch(() => {}) // short-lived connection per run
   }
 }

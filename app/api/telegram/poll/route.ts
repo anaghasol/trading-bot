@@ -241,6 +241,8 @@ export async function GET(req: Request) {
       break
     } catch (e) {
       connectErr = String(e).slice(0, 120)
+      // destroy, not disconnect: a half-open gramJS client keeps an update loop that reconnects by itself (28 Nov 2026, AUTH_KEY_DUPLICATED)
+      try { await client?.destroy() } catch { /* already down */ }
       client = null
       if (attempt < 2) await new Promise(r => setTimeout(r, 2000 * (attempt + 1)))
     }
@@ -277,7 +279,7 @@ export async function GET(req: Request) {
   await db.from('tb_settings').upsert({ key: 'tg_poll_lock', value: lockKey })
   const { data: lockCheck } = await db.from('tb_settings').select('value').eq('key', 'tg_poll_lock').single()
   if (lockCheck?.value !== lockKey) {
-    await client.disconnect().catch(() => {})
+    await client.destroy().catch(() => {})
     return NextResponse.json({ ok: true, skipped: 'concurrent poll detected' })
   }
 
@@ -874,6 +876,6 @@ export async function GET(req: Request) {
     allResults.push({ channel: ch.name, processed: newMsgs.length, results: chResults })
   }
 
-  await client.disconnect().catch(() => {})
+  await client.destroy().catch(() => {})
   return NextResponse.json({ ok: true, channels: allResults })
 }

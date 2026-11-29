@@ -65,6 +65,8 @@ export async function GET(req: Request) {
       break
     } catch (e) {
       connectErr = String(e).slice(0, 120)
+      // destroy, not disconnect: a half-open gramJS client keeps an update loop that reconnects by itself (28 Nov 2026, AUTH_KEY_DUPLICATED)
+      try { await client?.destroy() } catch { /* already down */ }
       client = null
       if (attempt < 2) await new Promise(r => setTimeout(r, 2000 * (attempt + 1)))
     }
@@ -101,7 +103,7 @@ export async function GET(req: Request) {
   try {
     messages = await client.getMessages(SF_CHANNEL_ID, { limit: 10 })
   } catch (e) {
-    await client.disconnect().catch(() => {})
+    await client.destroy().catch(() => {})
     await db.from('tb_settings').upsert({ key: 'tg_sf_status', value: `error: getMessages failed: ${String(e).slice(0, 80)}` })
     return NextResponse.json({ ok: false, error: 'getMessages failed', detail: String(e) })
   }
@@ -112,7 +114,7 @@ export async function GET(req: Request) {
     .slice(0, 5)
 
   if (newMsgs.length === 0) {
-    await client.disconnect().catch(() => {})
+    await client.destroy().catch(() => {})
     // Detect stuck watermark: all fetched messages are older than watermark
     // This means the bot stopped relaying — alert once per 2 hours
     const latestInChannel = messages.reduce((max, m) => Math.max(max, m.id), 0)
@@ -238,6 +240,6 @@ export async function GET(req: Request) {
     await db.from('tb_settings').upsert({ key: WATERMARK_KEY, value: String(maxDeliveredId) })
   }
 
-  await client.disconnect().catch(() => {})
+  await client.destroy().catch(() => {})
   return NextResponse.json({ ok: true, channel: 'SF Trades', processed: newMsgs.length, results })
 }

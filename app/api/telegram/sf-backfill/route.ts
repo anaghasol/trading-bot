@@ -224,7 +224,7 @@ export async function GET(req: Request) {
     await db.from('tb_settings').upsert({ key: 'tg_last_msg_id_sf_trades', value: String(maxId) })
   }
 
-  await client.disconnect().catch(() => {})
+  await client.destroy().catch(() => {})
 
   return NextResponse.json({
     ok:              true,
